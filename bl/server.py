@@ -431,6 +431,149 @@ def api_lib_delete(h, q, body):
     return dict(n=_sess(h, q).lib_delete(body.get("ids"), bool(body.get("delete_files"))))
 
 
+# ==================================================================== 搬移到其他平台（以單元＝彙整主題為單位）
+def _mv_files(r):
+    """一部影片要搬的檔案：影片、封面、字幕、彈幕（只列存在的）。"""
+    base = os.path.splitext(r["file_path"] or "")[0]
+    out = []
+    for w, p in (("video", r["file_path"]), ("cover", r["cover_path"]), ("srt", r["subtitle_path"]), ("ass", base + ".danmaku.ass")):
+        if p and os.path.isfile(p):
+            out.append(dict(w=w, name=os.path.basename(p), size=os.path.getsize(p)))
+    return out
+
+
+def api_mv_units(h, q, body):
+    """可以搬的單元：每個主題（含未分類）的影片數與大小。"""
+    a = _sess(h, q)
+    a.need("LIB", 1)
+    rows = a.db.rows("SELECT topic_id, COUNT(*) n, COALESCE(SUM(size),0) bytes FROM bl_library GROUP BY topic_id")
+    names = {t["id"]: t["name"] for t in a.db.rows("SELECT id, name FROM bl_topic")}
+    out = []
+    for r in rows:
+        tid = int(r["topic_id"] or 0)
+        out.append(dict(id=tid, name=names.get(tid) or "未分類", n=int(r["n"]), bytes=int(r["bytes"])))
+    return sorted(out, key=lambda x: (x["id"] == 0, x["name"]))
+
+
+def api_mv_items(h, q, body):
+    """選好的單元裡每部影片的資料與檔案清單（傳給接收端）。"""
+    a = _sess(h, q)
+    a.need("LIB", 1)
+    ids = [int(x) for x in body.get("topics") or []]
+    if not ids:
+        return []
+    names = {t["id"]: t["name"] for t in a.db.rows("SELECT id, name FROM bl_topic")}
+    rows = a.db.rows("SELECT * FROM bl_library WHERE topic_id IN (%s) ORDER BY topic_id, id" % ",".join(["%s"] * len(ids)), tuple(ids))
+    out = []
+    for r in rows:
+        files = _mv_files(r)
+        if not any(f["w"] == "video" for f in files):
+            continue                    # 影片檔已經不在（被搬走或刪掉）就略過
+        meta = {k: r[k] for k in ("kind", "bvid", "cid", "title", "part", "up_name", "duration", "quality", "descr", "tags",
+                                  "note", "stars", "watched", "source_url")}
+        meta["pubdate"] = r["pubdate"].strftime("%Y-%m-%d") if r["pubdate"] else ""
+        meta["unit"] = names.get(int(r["topic_id"] or 0)) or ""
+        out.append(dict(id=r["id"], meta=meta, files=files))
+    return out
+
+
+def _mv_dir(a, token):
+    t = "".join(c for c in str(token or "") if c.isalnum())[:40]
+    if not t:
+        raise BizError("搬移代號不正確")
+    d = os.path.join(a.out_dir(), ".搬移暫存", t)
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+def _srt_text(p):
+    import re
+    out = []
+    try:
+        txt = open(p, encoding="utf-8-sig", errors="replace").read()
+    except OSError:
+        return ""
+    for blk in re.split(r"\n\s*\n", txt.replace("\r", "").strip()):
+        ls = blk.strip().splitlines()
+        i = next((k for k, x in enumerate(ls) if "-->" in x), -1)
+        if i >= 0:
+            out.append(" ".join(ls[i + 1:]).strip())
+    return "\n".join(x for x in out if x)
+
+
+def api_mv_commit(h, q, body):
+    """接收端：暫存的檔案收齊了 → 放進下載資料夾的「單元名稱」資料夾，加進學習彙整。"""
+    a = _sess(h, q)
+    a.need("LIB", 2)
+    tmp = _mv_dir(a, body.get("token"))
+    meta = body.get("meta") or {}
+    sizes = body.get("sizes") or {}
+    for w, n in sizes.items():
+        p = os.path.join(tmp, w)
+        if not os.path.isfile(p) or os.path.getsize(p) != int(n):
+            raise BizError("檔案沒有收齊（%s），請重新搬移" % w)
+    if "video" not in sizes:
+        raise BizError("沒有收到影片檔")
+    unit = (meta.get("unit") or "").strip()[:60]
+    dest = os.path.join(a.out_dir(), _safe_name(unit, "搬移過來") if unit else "搬移過來")
+    os.makedirs(dest, exist_ok=True)
+    names = body.get("names") or {}
+    stem = os.path.splitext(_safe_name(names.get("video"), "影片.mp4"))[0]
+    vext = os.path.splitext(names.get("video") or "")[1] or ".mp4"
+    cand, i = stem, 2
+    while os.path.exists(os.path.join(dest, cand + vext)):
+        cand = "%s (%d)" % (stem, i)
+        i += 1
+    import shutil
+    paths = {}
+    for w in sizes:
+        ext = {"video": vext, "srt": ".srt", "ass": ".danmaku.ass"}.get(w) or (os.path.splitext(names.get(w) or "")[1] or ".jpg")
+        paths[w] = os.path.join(dest, cand + ext)
+        shutil.move(os.path.join(tmp, w), paths[w])
+    shutil.rmtree(tmp, ignore_errors=True)
+    try:
+        os.rmdir(os.path.dirname(tmp))        # 暫存資料夾空了就移掉
+    except OSError:
+        pass
+    tid = 0
+    if unit:
+        tid = a.db.value("SELECT id FROM bl_topic WHERE name=%s ORDER BY id LIMIT 1", (unit,)) or 0
+        if not tid:
+            tid = a.topic_save(None, unit, "從其他平台搬移過來", True)
+    pub = meta.get("pubdate") or None
+    lid = a.db.exec("INSERT INTO bl_library (task_id, uid, topic_id, kind, bvid, cid, title, part, up_name, pubdate, duration, quality, "
+              "file_path, size, cover_path, subtitle_path, subtitle_text, descr, tags, note, stars, watched, source_url) VALUES "
+              "(0,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+              (a.uid, int(tid), str(meta.get("kind") or "video")[:12], str(meta.get("bvid") or "")[:20], int(meta.get("cid") or 0),
+               str(meta.get("title") or cand)[:300], str(meta.get("part") or "")[:300], str(meta.get("up_name") or "")[:80],
+               pub, int(meta.get("duration") or 0), str(meta.get("quality") or "")[:40], paths["video"], int(sizes["video"]),
+               paths.get("cover", ""), paths.get("srt", ""), _srt_text(paths["srt"]) if "srt" in paths else "",
+               str(meta.get("descr") or "")[:5000], str(meta.get("tags") or "")[:300], meta.get("note") or "",
+               int(meta.get("stars") or 0), 1 if meta.get("watched") else 0, str(meta.get("source_url") or "")[:500]))
+    a.log("mv_in", meta.get("title") or "", "單元 %s" % (unit or "未分類"))
+    return dict(id=lid, path=paths["video"])
+
+
+def api_mv_abort(h, q, body):
+    a = _sess(h, q)
+    import shutil
+    shutil.rmtree(_mv_dir(a, body.get("token")), ignore_errors=True)
+    return {}
+
+
+def api_mv_moved(h, q, body):
+    """傳送端：對方確認收齊 → 刪除這台的檔案與學習彙整紀錄，空出空間。"""
+    a = _sess(h, q)
+    a.need("LIB", 2)
+    r = a.db.row("SELECT * FROM bl_library WHERE id=%s", (body.get("id"),))
+    if not r:
+        return dict(freed=0)
+    freed = sum(f["size"] for f in _mv_files(r))
+    a.lib_delete([r["id"]], True)
+    a.log("mv_out", r["title"], "搬到 %s" % str(body.get("to") or "")[:60])
+    return dict(freed=freed)
+
+
 def api_lib_tags(h, q, body):
     return _sess(h, q).lib_tags()
 
@@ -571,7 +714,7 @@ def api_demo_clear(h, q, body):
 
 
 GET_OK = {"state", "users", "audit", "company", "pref", "stats", "tasks", "accounts", "library", "lib_tags", "topics",
-          "update_check"}
+          "update_check", "mv_units"}
 
 
 def api_native(h, q, body):
@@ -714,6 +857,10 @@ class Handler(BaseHTTPRequestHandler):
             import re
             vtt = "WEBVTT\n\n" + re.sub(r"(\d\d:\d\d:\d\d),(\d\d\d)", r"\1.\2", txt)
             return self._send(200, vtt.encode("utf-8"), "text/vtt; charset=utf-8")
+        if w == "srt":
+            return self._send_file(r["subtitle_path"])
+        if w == "ass":
+            return self._send_file(os.path.splitext(r["file_path"] or "")[0] + ".danmaku.ass")
         return self._send_file(r["cover_path"] if w == "cover" else r["file_path"])
 
     def _demo_media(self, path, q):
@@ -757,11 +904,43 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path, q = self._q()
+        if path == "/mv-up":
+            return self._mv_up(q)
         if not path.startswith("/api/"):
             return self._send(404, {"error": "not found"})
         n = int(self.headers.get("Content-Length") or 0)
         raw = self.rfile.read(n) if n else b""
         return self._api(path[5:], q, raw, post=True)
+
+    def _mv_up(self, q):
+        """搬移接收端：一段一段寫進暫存檔（off 必須等於目前大小，斷掉可以知道從哪裡接）。"""
+        if not self._key_ok(q):
+            return self._send(403, {"ok": False, "error": "金鑰不正確"})
+        n = int(self.headers.get("Content-Length") or 0)
+        raw = self.rfile.read(n) if n else b""
+        try:
+            a = _sess(self, q)
+            a.need("LIB", 2)
+            w = q.get("w") or ""
+            if w not in ("video", "cover", "srt", "ass"):
+                raise BizError("不認得的檔案種類")
+            p = os.path.join(_mv_dir(a, q.get("t")), w)
+            off = int(q.get("off") or 0)
+            cur = os.path.getsize(p) if os.path.isfile(p) else 0
+            if off == 0 and cur:
+                os.remove(p)
+                cur = 0
+            if off != cur:
+                raise BizError("資料順序不對（%d≠%d）" % (off, cur))
+            with open(p, "ab") as f:
+                f.write(raw)
+            if STATE["db"]:
+                STATE["db"].close()
+            return self._send(200, {"ok": True, "data": dict(size=cur + len(raw))})
+        except ApiError as e:
+            return self._send(e.code, {"ok": False, "error": str(e)})
+        except BizError as e:
+            return self._send(400, {"ok": False, "error": str(e)})
 
     def _api(self, name, q, raw, post=False):
         if not self._key_ok(q):

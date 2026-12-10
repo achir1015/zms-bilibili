@@ -47,6 +47,11 @@ window.BL_LESSONS = [
   { id: 'import', only: 'local', title: '匯入自己的影片', desc: '影片＋SRT 字幕一起匯入', steps: [
     { sel: '#libImport', do: 'go:library', say: '線上版和手機版還可以按匯入，把自己電腦或手機裡的影片，和同名的 SRT 字幕一起匯入，一樣能搜尋字幕和寫筆記。' },
   ] },
+  { id: 'move', title: '搬移到其他平台', desc: '以單元搬影片、識別碼認證、空出空間', steps: [
+    { sel: '#libMove', do: 'go:library', say: '學習彙整的影片，可以一個單元一個單元搬到其他平台，例如從手機搬到電腦，搬完手機就空出空間。按搬移到其他平台。' },
+    { sel: '#libMove', do: '', say: '要送出的那一台按搬出，勾選要搬的單元，選搬移或複製，再選隨機六碼或自己設定的固定碼，按開始等待。' },
+    { sel: '#libMove', do: '', say: '要接收的那一台按搬入，輸入同一組識別碼，認證通過才會開始搬。每一部都確認收齊之後，原來那一台才會刪除檔案。' },
+  ] },
   { id: 'admin_m', only: 'local', title: '下載設定與備份', desc: '命名規則、虛擬範例、備份', steps: [
     { sel: '#main .card', do: 'go:admin:download', say: '在系統的下載設定，可以改命名規則、同時下載幾部和預設畫質。' },
     { sel: '#main .card', do: 'sub:demo', say: '虛擬範例可以一鍵建立練習用的影片和學習主題，不用登入，就能練習下載和整理。' },

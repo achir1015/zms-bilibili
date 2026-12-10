@@ -26,6 +26,7 @@
               h('label', { class: 'small' }, this.inSub, ' 也搜尋字幕全文'), h('label', { class: 'small' }, '標籤 ', this.tagSel)),
             h('div', { class: 'row-flex', style: { marginTop: '8px' } }, this.info, h('span', { class: 'grow' }),
               !P.desktop ? h('button', { class: 'small', id: 'libImport', onclick: () => this.importFiles() }, '📥 匯入自己的影片＋字幕') : null,
+              h('button', { class: 'small pink', id: 'libMove', onclick: () => global.Move.dialog(() => { this.loadSide(); this.load(); }) }, '🚚 搬移到其他平台'),
               h('button', { class: 'small', id: 'libExport', onclick: () => this.export() }, '📝 匯出 Markdown 學習清單'))),
           this.grid)));
       await this.loadSide();

@@ -232,3 +232,30 @@ mark { background: #fde68a; padding: 0 1px; border-radius: 3px; }
 .form.stack > label:not(.chk) { display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
 .form.stack > label > input, .form.stack .row-flex > input { width: 100%; flex: 1; min-width: 0; }
 .form.stack .row-flex { display: flex; gap: 6px; align-items: center; }
+
+/* 搬移到其他平台 */
+.mv .hint { margin: 0 0 10px; }
+.mv h3 { margin: 14px 0 6px; font-size: 15px; color: var(--navy); }
+.mv-choose { display: grid; gap: 10px; }
+.mv-big { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px 16px; text-align: left; border-radius: 12px; }
+.mv-big b { font-size: 17px; }
+.mv-big small { color: #64748b; font-weight: normal; line-height: 1.5; }
+.mv-units { max-height: 230px; overflow: auto; border: 1px solid #e2e8f0; border-radius: 10px; padding: 4px 8px; margin-bottom: 6px; }
+.mv-unit { display: flex; align-items: center; gap: 8px; padding: 6px 2px; border-bottom: 1px dashed #edf1f6; }
+.mv-unit:last-child { border-bottom: 0; }
+.mv-unit .grow, .mv-row .grow { flex: 1; min-width: 0; }
+.mv-acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+.mv-code-wrap { text-align: center; margin: 8px 0; }
+.mv-code { font-size: 44px; font-weight: 800; letter-spacing: 8px; color: #fb7299; font-family: Consolas, monospace; user-select: all; }
+.mv-code-inp { font-size: 28px; letter-spacing: 6px; text-align: center; width: 100%; text-transform: uppercase; font-family: Consolas, monospace; }
+.mv-status { margin: 8px 0; font-weight: 600; }
+.mv-status.ok { color: #15803d; }
+.mv-status.bad { color: #b91c1c; }
+.mv-bar { height: 10px; background: #e8edf4; border-radius: 6px; overflow: hidden; margin: 6px 0; flex: 1; min-width: 80px; }
+.mv-bar > div { height: 100%; width: 0; background: linear-gradient(90deg, #00aeec, #fb7299); transition: width .15s; }
+.mv-log { max-height: 240px; overflow: auto; margin-top: 8px; font-size: 14px; }
+.mv-row { padding: 5px 0; border-bottom: 1px solid #f1f5f9; gap: 8px; }
+@media (max-width: 600px) { .mv-code { font-size: 34px; letter-spacing: 5px; } }
+.mv label.chk { display: flex; align-items: flex-start; gap: 6px; margin: 4px 0; line-height: 1.5; }
+.mv label.chk input { margin-top: 4px; flex: none; }
+.mv .row-flex { flex-wrap: wrap; gap: 6px; }

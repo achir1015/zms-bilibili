@@ -624,6 +624,18 @@
     return !!(await DB.get('blobs', rel));
   }
 
+  function parseSrt(txt) {
+    const lines = [];
+    for (const blk of String(txt || '').replace(/\r/g, '').split(/\n\n+/)) {
+      const m = blk.match(/(\d+):(\d+):(\d+)[,.](\d+)\s*-->/);
+      if (!m) continue;
+      const ls = blk.split('\n');
+      const text = ls.slice(ls.findIndex((l) => l.includes('-->')) + 1).join(' ').trim();
+      if (text) lines.push({ t: +m[1] * 3600 + +m[2] * 60 + +m[3] + +m[4] / 1000, text: conv(text) });
+    }
+    return lines;
+  }
+
   // ================================================================ 學習彙整
   const Lib = {
     async fromTask(t, subBody, c) {
@@ -890,6 +902,89 @@
         n++;
       }
       return { n };
+    },
+
+    // ---------------------------------------------------------- 搬移到其他平台（以單元＝彙整主題為單位）
+    async mv_units() {
+      const [lib, topics] = await Promise.all([DB.all('lib'), DB.all('topics')]);
+      const m = {};
+      for (const r of lib) { const k = +r.topic_id || 0; (m[k] = m[k] || { n: 0, bytes: 0 }); m[k].n++; m[k].bytes += r.size || 0; }
+      return Object.keys(m).map((k) => ({ id: +k, name: +k ? ((topics.find((t) => t.id === +k) || {}).name || '未分類') : '未分類', n: m[k].n, bytes: m[k].bytes }))
+        .sort((a, b) => (a.id === 0) - (b.id === 0) || a.name.localeCompare(b.name));
+    },
+    async mv_items(b) {
+      const ids = (b.topics || []).map(Number);
+      const topics = await DB.all('topics');
+      const out = [];
+      for (const r of (await DB.all('lib')).filter((x) => ids.includes(+x.topic_id || 0)).sort((a, c) => a.id - c.id)) {
+        if (!r.file_path || !(await exists(r.file_path))) continue;
+        const nm = (p) => String(p || '').split('/').pop();
+        const files = [{ w: 'video', name: nm(r.file_path), size: r.size || 0 }];
+        if (r.cover_path) files.push({ w: 'cover', name: nm(r.cover_path), size: 0, opt: 1 });
+        if (r.sub_lines && r.sub_lines.length) files.push({ w: 'srt', name: nm(r.file_path).replace(/\.[^.]+$/, '') + '.srt', size: 0, opt: 1 });
+        if (/\.mp4$/i.test(r.file_path)) files.push({ w: 'ass', name: nm(r.file_path).replace(/\.mp4$/i, '.danmaku.ass'), size: 0, opt: 1 });
+        const meta = { kind: r.kind, bvid: r.bvid || '', cid: r.cid || 0, title: r.title, part: r.part || '', up_name: r.up_name || '', duration: r.duration || 0, quality: r.quality || '',
+          descr: r.descr || '', tags: r.tags || '', note: r.note || '', stars: r.stars || 0, watched: r.watched || 0, source_url: r.source_url || '', pubdate: fmtDate(r.pubdate),
+          unit: +r.topic_id ? ((topics.find((t) => t.id === +r.topic_id) || {}).name || '') : '' };
+        out.push({ id: r.id, meta, files });
+      }
+      return out;
+    },
+    /** 讀出要傳的檔案（Blob）；沒有這個檔案回 null */
+    async mv_blob(b) {
+      const r = await DB.get('lib', +b.id);
+      if (!r) return null;
+      if (b.w === 'srt') {
+        const L = r.sub_lines || [];
+        if (!L.length) return null;
+        return new Blob([L.map((l, i) => (i + 1) + '\n' + ts(l.t) + ' --> ' + ts(i + 1 < L.length ? L[i + 1].t : l.t + 4) + '\n' + l.text + '\n').join('\n')], { type: 'text/plain' });
+      }
+      const rel = b.w === 'video' ? r.file_path : b.w === 'cover' ? r.cover_path : b.w === 'ass' ? (r.file_path || '').replace(/\.mp4$/i, '.danmaku.ass') : '';
+      if (!rel) return null;
+      if (!Net.ok) { const x = await DB.get('blobs', rel); return x ? x.blob : null; }
+      const res = await fetch(Net.fileUrl(rel)).catch(() => null);
+      if (!res || !res.ok) return null;
+      return res.blob();
+    },
+    /** 接收端：收齊的檔案存進這台（App 的下載資料夾／瀏覽器），加進學習彙整與同名單元 */
+    async mv_commit(b) {
+      const meta = b.meta || {}, blobs = b.blobs || {};
+      if (!blobs.video) throw new BizError('沒有收到影片檔');
+      const unit = String(meta.unit || '').trim().slice(0, 60);
+      let tid = 0;
+      if (unit) {
+        const t = (await DB.all('topics')).find((x) => x.name === unit);
+        tid = t ? t.id : await DB.put('topics', { name: unit, descr: '從其他平台搬移過來', shared: 1 });
+      }
+      const dir = (unit ? safe(unit, 60) : '搬移過來') + '/';
+      const vname = safe(String((b.names || {}).video || meta.title || '影片').replace(/\.[^.]+$/, ''), 100);
+      const vext = ((String((b.names || {}).video || '').match(/\.[^.]+$/) || ['.mp4'])[0]).toLowerCase();
+      let stem = vname, i = 2;
+      const all = await DB.all('lib');
+      while (all.some((r) => r.file_path === dir + stem + vext)) stem = vname + ' (' + (i++) + ')';
+      const rel = { video: dir + stem + vext };
+      if (blobs.cover) rel.cover = dir + stem + ((String((b.names || {}).cover || '').match(/\.[^.]+$/) || ['.jpg'])[0]);
+      if (blobs.srt) rel.srt = dir + stem + '.srt';
+      if (blobs.ass) rel.ass = dir + stem + '.danmaku.ass';
+      for (const w of Object.keys(rel)) {
+        if (Net.ok) await Net.save(rel[w], blobs[w]); else await DB.put('blobs', { k: rel[w], blob: blobs[w] });
+      }
+      let lines = [];
+      if (blobs.srt) lines = parseSrt(await blobs.srt.text());
+      const pd = meta.pubdate ? Math.floor(Date.parse(meta.pubdate + 'T00:00:00') / 1000) || 0 : 0;
+      const id = await DB.put('lib', { task_id: 0, kind: meta.kind || 'video', bvid: meta.bvid || '', cid: +meta.cid || 0, title: meta.title || stem, part: meta.part || '', up_name: meta.up_name || '',
+        pubdate: pd, duration: +meta.duration || 0, quality: meta.quality || '', file_path: rel.video, size: blobs.video.size, cover_path: rel.cover || '', subtitle_path: rel.srt || '',
+        sub_lines: lines, subtitle_text: lines.map((x) => x.text).join('\n'), descr: meta.descr || '', source_url: meta.source_url || '', demo: 0, topic_id: tid,
+        tags: String(meta.tags || '').slice(0, 300), note: meta.note || '', stars: +meta.stars || 0, watched: meta.watched ? 1 : 0, created_at: now() });
+      return { id };
+    },
+    /** 傳送端：對方確認收齊 → 刪除這台的檔案與紀錄 */
+    async mv_moved(b) {
+      const r = await DB.get('lib', +b.id);
+      if (!r) return { freed: 0 };
+      const freed = b.bytes || r.size || 0;
+      await API.lib_delete({ ids: [r.id], delete_files: true });
+      return { freed };
     },
 
     async demo_make() {
