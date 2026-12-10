@@ -529,9 +529,16 @@ class Client:
         if it.get("kind") == "demo":
             from . import demo_source
             return demo_source.danmaku(it)
-        r = self.get("/x/v1/dm/list.so", {"oid": it["cid"]}, raw=True)
-        r.encoding = "utf-8"
-        return r.text
+        # comment.bilibili.com 比較不會被風控（list.so 常常回 412）；兩個都試
+        for url, params in (("https://comment.bilibili.com/%d.xml" % int(it["cid"]), None), ("/x/v1/dm/list.so", {"oid": it["cid"]})):
+            try:
+                r = self.get(url, params, raw=True)
+            except BiliError:
+                continue
+            r.encoding = "utf-8"
+            if r.status_code == 200 and ("<i>" in r.text or "<d p=" in r.text):
+                return r.text
+        raise BiliError("彈幕暫時下載不到（B 站限制），影片不受影響")
 
 
 def _dur(s):

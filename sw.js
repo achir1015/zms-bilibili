@@ -3,7 +3,7 @@
  * 策略：網路優先（拿到新版就更新快取），沒網路時用快取。教學語音第一次播放時才快取。
  * 改版時 CACHE 版本號要和 js/version.js 一起改，舊快取會被清掉。
  */
-const CACHE = 'bl-0.9.0';
+const CACHE = 'bl-1.0.0';
 const CORE = [
   './',
   'index.html',
@@ -17,6 +17,8 @@ const CORE = [
   'js/ui.js',
   'js/platform.js',
   'js/fmt.js',
+  'js/local/s2t.js',
+  'js/local/core.js',
   'js/app.js',
   'js/pages/home.js',
   'js/pages/parse.js',

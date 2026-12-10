@@ -9,8 +9,9 @@
     async render(main, arg) {
       this.main = main;
       const tabs = [['about', '關於與更新']];
-      if (P.desktop && P.can('DL', 1)) tabs.push(['download', '下載設定']);
-      if (P.desktop && P.can('SYS', 2)) tabs.push(['demo', '虛擬範例']);
+      if (P.can('DL', 1)) tabs.push(['download', '下載設定']);
+      if (P.can('SYS', 2)) tabs.push(['demo', '虛擬範例']);
+      if (!P.desktop) tabs.push(['company', '備份與還原']);
       if (P.desktop && P.can('SYS', 1)) tabs.push(['users', '使用者與權限'], ['company', '公司與備份'], ['audit', '操作紀錄']);
       this.bar = h('div', { class: 'subtabs' }, tabs.map(([k, t]) => h('button', { 'data-s': k, onclick: () => this.show(k) }, t)));
       this.body = h('div');
@@ -58,9 +59,9 @@
       const dm = sel([['ass', '轉成 ASS 字幕'], ['both', 'ASS＋原始 XML'], ['xml', '原始 XML'], ['none', '不下載']], o.danmaku);
       const ck = (v) => h('input', { type: 'checkbox', checked: !!v, disabled: ro });
       const sub = ck(o.subtitle), cover = ck(o.cover), nfo = ck(o.nfo), chap = ck(o.chapters), lib = ck(o.add_library), ao = ck(o.audio_only);
-      this.card('下載設定（全公司共用）', ro ? h('p', { class: 'hint' }, '只有系統管理員可以修改；解析影片時仍可以每次自己選畫質與選項。') : null,
+      this.card(P.desktop ? '下載設定（全公司共用）' : '下載設定', ro ? h('p', { class: 'hint' }, '只有系統管理員可以修改；解析影片時仍可以每次自己選畫質與選項。') : null,
         h('div', { class: 'form stack' },
-          h('label', {}, '下載資料夾', h('div', { class: 'row-flex' }, out,
+          !P.desktop ? h('p', { class: 'hint' }, '存到：' + c.default_out) : h('label', {}, '下載資料夾', h('div', { class: 'row-flex' }, out,
             ro ? null : h('button', { class: 'small', onclick: async () => { const d = await P.pickFolder(out.value || c.default_out); if (d) out.value = d; } }, '選擇…'),
             h('button', { class: 'small', onclick: () => P.api('native', { what: 'open_path', path: out.value || c.default_out }).catch((e) => UI.toast(e.message, 'err')) }, '打開'))),
           h('label', {}, '資料夾命名規則（用 / 分層）', nd),
@@ -69,11 +70,11 @@
           h('details', {}, h('summary', { class: 'small' }, '可以用的欄位'),
             h('table', { class: 'grid small' }, c.fields.map(([k, t]) => h('tr', {}, h('td', { class: 'mono' }, '{' + k + '}'), h('td', {}, t))))),
           h('div', { class: 'opt-grid' },
-            h('label', {}, '同時下載幾部', conc), h('label', {}, '每個檔案分幾段同時下載', chunks), h('label', {}, '總限速 KB/s（0＝不限）', lim),
-            h('label', {}, '預設畫質', q), h('label', {}, '預設編碼', codec), h('label', {}, '預設音質', audio), h('label', {}, '彈幕', dm)),
+            h('label', {}, '同時下載幾部', conc), P.desktop ? h('label', {}, '每個檔案分幾段同時下載', chunks) : null, P.desktop ? h('label', {}, '總限速 KB/s（0＝不限）', lim) : null,
+            h('label', {}, '預設畫質', q), P.desktop ? h('label', {}, '預設編碼', codec) : null, P.desktop ? h('label', {}, '預設音質', audio) : null, h('label', {}, '彈幕', dm)),
           h('div', { class: 'opt-grid' },
-            h('label', { class: 'chk' }, sub, 'CC 字幕（轉 SRT）'), h('label', { class: 'chk' }, cover, '封面'), h('label', { class: 'chk' }, chap, '章節'),
-            h('label', { class: 'chk' }, nfo, 'NFO 刮削資料'), h('label', { class: 'chk' }, ao, '只下載音訊'), h('label', { class: 'chk' }, lib, '完成後加入學習彙整'))),
+            h('label', { class: 'chk' }, sub, 'CC 字幕（轉 SRT）'), h('label', { class: 'chk' }, cover, '封面'), P.desktop ? h('label', { class: 'chk' }, chap, '章節') : null,
+            P.desktop ? h('label', { class: 'chk' }, nfo, 'NFO 刮削資料') : null, P.desktop ? h('label', { class: 'chk' }, ao, '只下載音訊') : null, h('label', { class: 'chk' }, lib, '完成後加入學習彙整'))),
         h('p', { class: 'hint small' }, '沒登入 B 站最高 480P；登入後 1080P；大會員才有 4K／8K／杜比／Hi-Res 無損。選的畫質沒有時，會自動用最接近的。'),
         ro ? null : h('div', { class: 'acts' }, h('button', { class: 'primary', onclick: async () => {
           try {
@@ -89,18 +90,18 @@
     demo() {
       const out = h('div', { class: 'hint' });
       this.card('虛擬範例（練習與測試用，不需要網路）',
-        h('p', {}, '「虛擬 B 站」是在這台電腦產生的練習影片。解析、選畫質、下載、暫停、續傳、合併、字幕、彈幕、章節、學習彙整，都和真的 B 站一樣操作：'),
+        h('p', {}, P.desktop ? '「虛擬 B 站」是在這台電腦產生的練習影片。解析、選畫質、下載、暫停、續傳、合併、字幕、彈幕、章節、學習彙整，都和真的 B 站一樣操作：' : '「虛擬 B 站」是內建的練習影片。解析、下載、暫停、繼續、字幕、彈幕、學習彙整，都和真的 B 站一樣操作：'),
         h('ul', {},
           h('li', {}, h('code', {}, 'demo:BVdemo01'), '　3 P 課程「Python 入門三分鐘」（練習分 P 下載）'),
           h('li', {}, h('code', {}, 'demo:BVdemo02'), '　單集影片「台灣夜市小吃巡禮」（練習彈幕轉字幕）'),
           h('li', {}, h('code', {}, 'demo:BVdemo03'), '　講座「Excel 樞紐分析」（含章節標記）'),
           h('li', {}, h('code', {}, 'demo:list'), '　虛擬收藏夾（練習整個清單一次下載）'),
-          h('li', {}, '範例帳號：demo_user（一般使用者）、demo_student（學員，只能看學習彙整），密碼都是 ', h('code', {}, 'demo123')),
+          P.desktop ? h('li', {}, '範例帳號：demo_user（一般使用者）、demo_student（學員，只能看學習彙整），密碼都是 ', h('code', {}, 'demo123')) : null,
           h('li', {}, '範例學習主題：程式學習、生活旅遊、Office 技巧')),
         h('div', { class: 'acts' },
           h('button', { class: 'primary', onclick: async (e) => {
             const b = e.currentTarget; b.disabled = true; out.textContent = '建立中（第一次要產生練習影片，大約 20 秒）…';
-            try { const r = await P.api('demo_make'); out.textContent = '✅ 已建立範例帳號 ' + r.users.join('、') + '（密碼 ' + r.password + '）、' + r.topics + ' 個學習主題，並加入 ' + r.tasks + ' 個下載任務。到「任務中心」看下載過程，完成後到「學習彙整」觀看。'; global.App.updateBadge && global.App.updateBadge(); }
+            try { const r = await P.api('demo_make'); out.textContent = '✅ 已建立' + (r.users.length ? '範例帳號 ' + r.users.join('、') + '（密碼 ' + r.password + '）、' : ' ') + r.topics + ' 個學習主題，並加入 ' + r.tasks + ' 個下載任務。到「任務中心」看下載過程，完成後到「學習彙整」觀看。'; global.App.updateBadge && global.App.updateBadge(); }
             catch (er) { out.textContent = ''; UI.toast(er.message, 'err'); }
             b.disabled = false;
           } }, '建立虛擬範例'),
@@ -147,6 +148,7 @@
     },
 
     async company() {
+      if (!P.desktop) return this.localBackup();
       const c = await P.get('company');
       const name = h('input', { value: c.name, placeholder: '公司名稱' });
       this.card('公司設定', h('div', { class: 'form' }, h('label', {}, '公司名稱 ', name)),
@@ -158,6 +160,20 @@
             if (!paths || !paths[0]) return;
             if (!(await UI.confirm('還原會用備份檔的內容取代目前的資料，確定嗎？', '還原'))) return;
             try { await P.api('restore', { path: paths[0] }); UI.toast('還原完成，請重新登入', 'ok'); setTimeout(() => location.reload(), 1500); } catch (e) { UI.toast(e.message, 'err'); }
+          } }, '♻ 從備份還原')));
+    },
+
+    localBackup() {
+      this.card('備份與還原', h('p', {}, '備份會把下載任務、學習彙整（筆記、標籤、主題、字幕全文）與設定存成一個 .json 檔。影片檔本身不在備份裡。換手機或清除瀏覽器資料前，請先備份。'),
+        h('div', { class: 'acts' }, h('button', { class: 'primary', onclick: async () => { try { const r = await P.api('backup'); UI.toast('已備份：' + r.paths[0], 'ok'); } catch (e) { UI.toast(e.message, 'err'); } } }, '💾 立即備份'),
+          h('button', { onclick: () => {
+            const inp = h('input', { type: 'file', accept: '.json,application/json', style: { display: 'none' } });
+            inp.onchange = async () => {
+              const f = inp.files[0]; inp.remove();
+              if (!f || !(await UI.confirm('還原會用備份檔的內容取代目前的資料，確定嗎？', '還原'))) return;
+              try { await P.api('restore', { file: f }); UI.toast('還原完成', 'ok'); setTimeout(() => location.reload(), 1200); } catch (e) { UI.toast(e.message, 'err'); }
+            };
+            document.body.append(inp); inp.click();
           } }, '♻ 從備份還原')));
     },
 

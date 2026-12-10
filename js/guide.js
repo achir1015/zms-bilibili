@@ -24,8 +24,12 @@
     if (ok) G.playFrom(0);
   };
 
-  /** only: 'desktop'／'web' 的課只在電腦版／線上與手機版出現 */
-  function lessonList() { return (global.BL_LESSONS || []).filter((L) => !L.only || (L.only === 'web') === !global.Platform.desktop); }
+  /** only：desktop＝電腦版；local＝線上版與手機 App；web＝只有線上版；app＝只有手機 App */
+  function lessonList() {
+    const P = global.Platform;
+    const ok = { desktop: P.desktop, local: !P.desktop, web: !P.desktop && !P.mobileApp, app: P.mobileApp };
+    return (global.BL_LESSONS || []).filter((L) => !L.only || ok[L.only]);
+  }
 
   G.playFrom = async function (i) {
     const my = ++chain;

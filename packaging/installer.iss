@@ -1,7 +1,7 @@
 ﻿; 資料助秘bilibili影音下載 — Windows 安裝程式（Inno Setup 6）
 ; 建置：python tools\build_windows.py（會先打包程式再呼叫 ISCC）
 #ifndef AppVer
-  #define AppVer "0.9.0"
+  #define AppVer "1.0.0"
 #endif
 #define AppName "資料助秘bilibili影音下載"
 #define AppExe "ZMSBilibili.exe"

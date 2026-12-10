@@ -35,7 +35,7 @@
     }
     for (const [p, label, func] of TABS) {
       if (func && !P.can(func, 1)) continue;
-      if (!P.desktop && !['home', 'admin'].includes(p)) continue;
+      if (!P.desktop && p === 'mybili' && !P.mobileApp) continue;
       nav.append(h('button', { 'data-p': p, onclick: () => App.go(p) }, label, p === 'tasks' ? h('span', { class: 'badge-n hide', id: 'jobBadge' }) : null));
     }
     const u = $('#btnUser');
@@ -136,7 +136,10 @@
       }
       P.state = await P.get('state');
       P.onLoggedOut = () => { global.UI.toast('登入已過期，請重新登入', 'err'); setTimeout(() => location.reload(), 1500); };
-    } else if ('serviceWorker' in navigator && !P.mobileApp && location.protocol === 'https:') {
+    } else {
+      global.LocalCore.start();
+    }
+    if (!P.desktop && 'serviceWorker' in navigator && !P.mobileApp && location.protocol === 'https:') {
       navigator.serviceWorker.register('sw.js').catch(() => 0);
     }
     $('#splash').remove();
@@ -147,13 +150,13 @@
       const n = (location.hash.slice(1) || 'home').split('/')[0];
       if (n !== App.curName && App.pages[n]) App.go(n);
     });
-    if (P.desktop) setInterval(updateBadge, 2000);
+    setInterval(updateBadge, 2000);
     setTimeout(App.checkUpdate, 3000);
     setTimeout(() => global.Guide && global.Guide.autoStart(), 1200);
     // 直接貼上（Ctrl＋V）B 站網址：不在輸入框裡時，自動送到解析畫面
     document.addEventListener('paste', (e) => {
       const t = e.target;
-      if (!P.desktop || (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA'))) return;
+      if (!P.online || (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA'))) return;
       const s = (e.clipboardData && e.clipboardData.getData('text')) || '';
       if (/bilibili\.com|b23\.tv|BV[0-9A-Za-z]{10}|^demo:/i.test(s)) { e.preventDefault(); App.go('parse', { text: s.trim(), auto: true }); }
     });
@@ -161,7 +164,7 @@
 
   async function updateBadge() {
     const b = $('#jobBadge');
-    if (!b || !P.user) return;
+    if (!b || (P.desktop && !P.user)) return;
     try {
       const s = await P.get('stats');
       b.textContent = s.active;

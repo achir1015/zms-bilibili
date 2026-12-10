@@ -12,6 +12,20 @@
 - **命名規則**：`{up}/{title}`、`{title}{p_suffix}` 等欄位自由組合，即時預覽。
 - **其他**：MariaDB 帳號權限（單一公司；系統管理員、主管、一般使用者、學員）、一鍵虛擬範例（不用網路的「虛擬 B 站」練習影片）、真人語音動態教學、程式內更新、桌面捷徑、備份與還原。
 
+## 下載與安裝
+
+| 平台 | 安裝 |
+|---|---|
+| Windows 11 | [Releases](https://github.com/achir1015/zms-bilibili/releases/latest) 的 `ZMSBilibili-Setup-*.exe` |
+| macOS（Intel／Apple 晶片） | `ZMSBilibili-*-mac.dmg`（已簽章與公證） |
+| iPhone／iPad | 用 Safari 開 [安裝頁](https://achir1015.github.io/zms-bilibili/ios/)（限已登記的裝置） |
+| Android | `ZMSBilibili-*-android.apk` |
+| 線上版（網頁） | https://achir1015.github.io/zms-bilibili/ |
+
+- **電腦版**（Windows／Mac）功能最完整：內建 MariaDB 帳號權限、最高 8K／杜比、分段下載與續傳、FFmpeg 合併。
+- **手機版**（iPhone／iPad／Android）：同一份網頁＋App 外殼代為連 B 站；下載影音合一 MP4（最高 1080P，不用合併），字幕、彈幕、封面、學習彙整都有，資料存在手機。Android 可以在 B 站 App 按「分享」直接送進來。
+- **線上版**：瀏覽器不允許網頁直接讀 B 站，所以只能用虛擬範例練習，並可匯入自己的影片＋SRT 字幕到學習彙整。
+
 開發：吳玉柱 先生 與 Claude AI Opus 5.5
 
 功能設計參考 [lanyeeee/bilibili-video-downloader](https://github.com/lanyeeee/bilibili-video-downloader)（MIT），以 Python 重新撰寫。
@@ -28,7 +42,13 @@ python -m venv .venv
 .venv\Scripts\python main.py                    # 電腦版視窗
 .venv\Scripts\python tools\dev_server.py 8810   # 只開伺服器，瀏覽器開 http://127.0.0.1:8810/?k=dev
 .venv\Scripts\python tools\build_windows.py     # 產生 Windows 安裝檔
+python tools\mobile_mock.py 8820             # 模擬手機 App 外殼，瀏覽器測手機版連真的 B 站
+python apps\android\build.py                  # Android APK（金鑰只在本機，不進 git）
+bash apps/ios/build-ipa.sh                       # iPhone／iPad .ipa（在 Mac 的終端機執行）
+bash tools/build_macos.sh                        # macOS .dmg（簽章＋公證）
 ```
+
+手機版與線上版的程式在 `js/local/`（core.js 和電腦版 /api/ 同樣的功能名稱，資料存 IndexedDB；s2t.js 由 `tools/make_s2t_js.py` 產生）。虛擬範例影片：`tools/make_demo_assets.py` → `assets/demo/`。
 
 資料庫使用內建 MariaDB（連接埠 3818 起，資料庫 `zms_bilibili`；`packaging/mariadb` 從其他資料助秘系統複製）。影音合併用 imageio-ffmpeg 內附的 FFmpeg。教學語音：`python tools/make_voice.py`（IndexTTS 依真人聲音樣本產生，需要自己的 Hugging Face 權杖放在 `data/hf_token.txt`）。
 

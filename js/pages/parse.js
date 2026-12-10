@@ -37,14 +37,15 @@
       main.append(h('div', { class: 'card', id: 'parseCard' }, h('h2', {}, '🔍 解析下載'), line, this.batch,
         h('div', { class: 'row-flex', style: { marginTop: '8px' } },
           bt, all,
-          h('button', { class: 'small blue', onclick: () => global.App.browse() }, '🌐 在 B 站瀏覽找影片'),
+          P.desktop ? h('button', { class: 'small blue', onclick: () => global.App.browse() }, '🌐 在 B 站瀏覽找影片') : null,
           h('span', { class: 'grow' }),
-          P.can('ACC', 1) ? h('label', { class: 'small row-flex' }, 'B 站帳號 ', this.acc) : null,
-          P.can('ACC', 1) && !this.accounts.length ? h('button', { class: 'small', onclick: () => global.App.go('mybili') }, '登入 B 站') : null)));
+          P.desktop && P.can('ACC', 1) ? h('label', { class: 'small row-flex' }, 'B 站帳號 ', this.acc) : null,
+          P.online && P.can('ACC', 1) && !this.accounts.length ? h('button', { class: 'small', onclick: () => global.App.go('mybili') }, '登入 B 站') : null)));
       this.out = h('div', { id: 'parseOut' });
       main.append(this.out);
       if (arg.text && arg.auto) this.parse();
-      else this.out.append(h('div', { class: 'card hint' }, '貼上網址後按「解析」。也可以按上方「🌐 在 B 站瀏覽找影片」，在 B 站上直接按「用資料助秘下載」。'));
+      else this.out.append(h('div', { class: 'card hint' }, P.desktop ? '貼上網址後按「解析」。也可以按上方「🌐 在 B 站瀏覽找影片」，在 B 站上直接按「用資料助秘下載」。' : P.online ? '貼上網址後按「解析」。在 B 站 App 按「分享 → 複製連結」就能取得網址。' : '線上版可以用虛擬範例練習：demo:BVdemo01、demo:BVdemo02、demo:BVdemo03、demo:list。',
+        !P.online ? h('div', { class: 'acts' }, ['demo:BVdemo01', 'demo:BVdemo02', 'demo:list'].map((t) => h('button', { class: 'small', onclick: () => { this.input.value = t; this.parse(); } }, t))) : null));
     },
 
     async parse() {
@@ -147,7 +148,7 @@
       const o = this.opts;
       const sel = (id, list, v) => h('select', { id }, list.map(([k, t]) => h('option', { value: k, selected: String(k) === String(v) }, t)));
       const acc = new Set((this.res.accept || []).map((x) => x.qn));
-      const q = sel('optQuality', QUALITY.map(([k, t]) => [k, t + (acc.size && !acc.has(k) ? '（目前帳號無法）' : '')]), o.quality || 80);
+      const q = sel('optQuality', QUALITY.filter(([k]) => P.desktop || k <= 80).map(([k, t]) => [k, t + (acc.size && !acc.has(k) ? '（目前帳號無法）' : '')]), o.quality || 80);
       const codec = sel('optCodec', CODEC, o.codec || 'avc');
       const audio = sel('optAudio', AUDIO, o.audio || 'best');
       const dm = sel('optDanmaku', DANMAKU, o.danmaku || 'ass');
@@ -177,8 +178,8 @@
       } }, '⬇ 加入下載');
       const card = h('div', { class: 'card', id: 'parseOpts' }, h('h2', {}, '下載設定'),
         h('div', { class: 'opt-grid' },
-          h('label', {}, '畫質（沒有這個畫質會自動用次高的）', q), h('label', {}, '影片編碼', codec), h('label', {}, '音質', audio), h('label', {}, '彈幕', dm)),
-        h('div', { class: 'opt-grid', style: { marginTop: '10px' } }, aOnlyL, subL, coverL, chapL, nfoL, s2tL, libL),
+          h('label', {}, P.desktop ? '畫質（沒有這個畫質會自動用次高的）' : '畫質（手機版最高 1080P）', q), P.desktop ? h('label', {}, '影片編碼', codec) : null, P.desktop ? h('label', {}, '音質', audio) : null, h('label', {}, '彈幕', dm)),
+        h('div', { class: 'opt-grid', style: { marginTop: '10px' } }, P.desktop ? aOnlyL : null, subL, coverL, P.desktop ? chapL : null, P.desktop ? nfoL : null, s2tL, libL),
         P.can('LIB', 1) ? h('div', { class: 'opt-grid', style: { marginTop: '10px' } }, h('label', {}, '學習彙整主題', topic), h('label', {}, '標籤', tags)) : null,
         h('p', { class: 'hint small' }, '存到：', h('code', {}, this.company.default_out || ''), '　命名規則可在「系統 → 下載設定」修改。'),
         h('div', { class: 'sticky-bar' }, go, h('label', { class: 'small' }, remember, ' 記住這次的設定'), h('span', { class: 'grow' }),

@@ -38,8 +38,10 @@
     }
     return j.data;
   }
-  P.api = (name, body) => req(name, { method: 'POST', body: JSON.stringify(body || {}), headers: { 'X-Session': P.sid, 'Content-Type': 'application/json' } });
-  P.get = (name, params) => req(name, { method: 'GET' }, params ? '&' + new URLSearchParams(params).toString() : '');
+  /** 線上版／手機 App：同樣的功能名稱交給本機核心（js/local/core.js） */
+  const local = (name, body) => global.LocalCore.call(name, body || {});
+  P.api = (name, body) => (!P.desktop ? local(name, body) : req(name, { method: 'POST', body: JSON.stringify(body || {}), headers: { 'X-Session': P.sid, 'Content-Type': 'application/json' } }));
+  P.get = (name, params) => (!P.desktop ? local(name, params) : req(name, { method: 'GET' }, params ? '&' + new URLSearchParams(params).toString() : ''));
 
   /** 權限：線上版沒有帳號，一律可用；電腦版依使用者等級（0 無、1 查詢、2 維護） */
   P.level = (func) => {
@@ -57,6 +59,8 @@
   P.ios = !!global.ZMSIOS;
   P.android = !!global.ZMSAndroid;
   P.mobileApp = P.ios || P.android;
+  /** 能不能連真的 B 站：電腦版、手機 App 可以；線上版（純網頁）只能用虛擬範例 */
+  P.online = P.desktop || P.mobileApp;
 
   /** 存檔（Blob）：Android App → 「下載/資料助秘bilibili下載」＋分享選單；iPhone／iPad App → 分享選單；網頁 → 瀏覽器下載 */
   P.saveBlob = async (blob, filename) => {

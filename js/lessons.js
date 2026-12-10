@@ -2,12 +2,18 @@
  * sel：聚光框指出的地方；do：講這一句之前先做的動作
  *   go:頁面[:參數]、sub:子分頁、click:選擇器、parse:網址（到解析畫面自動解析） */
 window.BL_LESSONS = [
-  { id: 'start', title: '認識畫面', desc: '分頁、貼網址、常用功能', steps: [
+  { id: 'start', only: 'desktop', title: '認識畫面', desc: '分頁、貼網址、常用功能', steps: [
     { sel: '.brand', do: 'go:home', say: '歡迎使用資料助秘 bilibili 影音下載！我是小柯，接下來用語音一步一步帶你認識這套系統。' },
     { sel: '#tabs', do: '', say: '最上面是分頁：首頁、解析下載、任務中心、我的 B 站、學習彙整和系統。' },
     { sel: '#homePaste', do: '', say: '最簡單的用法：把 B 站影片的網址貼到這個框框，按解析。在任何地方直接按 Control V 貼上也可以。' },
     { sel: '#btnBrowse', do: '', say: '也可以按右上角的 B 站瀏覽，在內建視窗逛 B 站，看到想要的影片，按右下角粉紅色的「用資料助秘下載」，就會送回來。' },
     { sel: '.quick-grid', do: '', say: '下面是常用功能的捷徑：任務中心、我的 B 站、學習彙整、批次貼上和下載設定。' },
+  ] },
+  { id: 'start_m', only: 'local', title: '認識畫面', desc: '分頁、貼網址、常用功能', steps: [
+    { sel: '.brand', do: 'go:home', say: '歡迎使用資料助秘 bilibili 影音下載！我是小柯，接下來用語音帶你認識手機版和線上版。' },
+    { sel: '#tabs', do: '', say: '最上面是分頁：首頁、解析下載、任務中心、學習彙整和系統。手機 App 還有我的 B 站，可以登入帳號。' },
+    { sel: '#homePaste', do: '', say: '在 B 站 App 按分享，再按複製連結，回到這裡貼上按解析，就能下載。線上版因為瀏覽器的限制，只能用虛擬範例練習。' },
+    { sel: '.quick-grid', do: '', say: '下面是常用功能的捷徑：任務中心、學習彙整、批次貼上和下載設定。' },
   ] },
   { id: 'parse', title: '解析與下載', desc: '選分 P、畫質、字幕、彈幕', steps: [
     { sel: '#parseCard', do: 'parse:demo:BVdemo01', say: '我們用虛擬範例來示範。貼上網址按解析，就會列出影片資訊和所有分 P。' },
@@ -22,6 +28,11 @@ window.BL_LESSONS = [
     { sel: '#taskBulk', do: '', say: '勾選任務以後，可以暫停、繼續、重試或取消。暫停的任務繼續時，會從斷掉的地方接著下載，不用重頭來。' },
     { sel: '#taskList', do: '', say: '下載完成就按播放，或打開所在的資料夾。影片、字幕、彈幕、封面會放在同一個資料夾。' },
   ] },
+  { id: 'tasks_m', only: 'local', title: '任務中心', desc: '進度、暫停、繼續、重試', steps: [
+    { sel: '#main .card', do: 'go:tasks', say: '這是任務中心，可以看到每一個下載的進度和速度。' },
+    { sel: '#taskBulk', do: '', say: '勾選任務以後，可以暫停、繼續、重試或取消。手機版下載的是影音合一的 MP4，不用再合併。' },
+    { sel: '#taskList', do: '', say: '下載完成後，影片、字幕、彈幕和封面會存在手機裡，也會自動收進學習彙整。' },
+  ] },
   { id: 'mybili', only: 'desktop', title: '登入 B 站與我的清單', desc: 'QR Code 登入、收藏夾、稍後再看', steps: [
     { sel: '#accCard', do: 'go:mybili', say: '到我的 B 站，按掃 QR Code 登入，用手機的嗶哩嗶哩 App 掃一下，就能下載更高的畫質。' },
     { sel: '#accCard', do: '', say: '登入資料會加密存在這台電腦，不會傳到其他地方。系統管理員也可以登入一個全公司共用的帳號。' },
@@ -33,13 +44,21 @@ window.BL_LESSONS = [
     { sel: '#libCards', do: '', say: '點影片就能在程式裡播放。旁邊有字幕清單，點一句就跳到那個時間，還可以寫學習筆記、打星等、標記看過了。' },
     { sel: '#libExport', do: '', say: '最後可以把整個主題匯出成 Markdown 學習清單，方便整理成報告或分享給同事。' },
   ] },
+  { id: 'import', only: 'local', title: '匯入自己的影片', desc: '影片＋SRT 字幕一起匯入', steps: [
+    { sel: '#libImport', do: 'go:library', say: '線上版和手機版還可以按匯入，把自己電腦或手機裡的影片，和同名的 SRT 字幕一起匯入，一樣能搜尋字幕和寫筆記。' },
+  ] },
+  { id: 'admin_m', only: 'local', title: '下載設定與備份', desc: '命名規則、虛擬範例、備份', steps: [
+    { sel: '#main .card', do: 'go:admin:download', say: '在系統的下載設定，可以改命名規則、同時下載幾部和預設畫質。' },
+    { sel: '#main .card', do: 'sub:demo', say: '虛擬範例可以一鍵建立練習用的影片和學習主題，不用登入，就能練習下載和整理。' },
+    { sel: '#main .card', do: 'sub:company', say: '備份與還原可以把學習彙整和筆記存成一個檔案，換手機的時候再還原回來。教學到這裡結束，祝你學習愉快！' },
+  ] },
   { id: 'admin', only: 'desktop', title: '下載設定與虛擬範例', desc: '資料夾、命名規則、範例、權限', steps: [
     { sel: '#main .card', do: 'go:admin:download', say: '在系統的下載設定，可以改下載資料夾和命名規則，例如依照 UP 主分資料夾。下面會即時預覽檔名。' },
     { sel: '#main .card', do: 'sub:demo', say: '虛擬範例可以一鍵建立練習用的影片、帳號和學習主題，不用網路，就能練習下載、暫停、續傳和整理。' },
     { sel: '#main .card', do: 'sub:users', say: '使用者與權限可以設定每個人能不能下載、能不能管理 B 站帳號；學員帳號只能看學習彙整。' },
     { sel: '#main .card', do: 'sub:about', say: '關於與更新可以檢查新版本、建立桌面捷徑。教學到這裡結束，祝你學習愉快！' },
   ] },
-  { id: 'web', only: 'web', title: '線上版說明', desc: '為什麼要用電腦版下載', steps: [
-    { sel: '#main', do: 'go:home', say: '因為 B 站不允許網頁直接讀取影片，下載功能要使用電腦版。請按下載 Windows 版，安裝後就能使用全部功能。' },
+  { id: 'web', only: 'web', title: '線上版說明', desc: '為什麼要裝 App 才能下載', steps: [
+    { sel: '#main .hero', do: 'go:home', say: '因為 B 站不允許網頁直接讀取影片，線上版只能練習虛擬範例。要真正下載，請安裝電腦版、iPhone 或 Android App。' },
   ] },
 ];

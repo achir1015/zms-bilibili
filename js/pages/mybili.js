@@ -10,6 +10,7 @@
       this.main = main;
       const accs = await P.get('accounts').catch((e) => { UI.toast(e.message, 'err'); return []; });
       const list = h('div', { id: 'accList' });
+      if (!P.desktop) return this.renderApp(main, accs, list);
       main.append(h('div', { class: 'card', id: 'accCard' }, h('h2', {}, '👤 B 站帳號'),
         h('p', { class: 'hint' }, '登入後可以下載您帳號有權觀看的畫質（例如 1080P 以上、大會員畫質、已購買的課程、已充電的影片），也能直接瀏覽自己的收藏夾。登入資料（Cookie）加密存在這台電腦，不會傳到 B 站以外的地方。'),
         h('div', { class: 'acts' },
@@ -31,6 +32,26 @@
       if (ok.length) await this.lists(ok);
     },
     rerender() { global.App.go('mybili'); },
+
+    /** 手機 App：用 B 站官方登入網頁登入（簡訊或密碼），Cookie 存在 App 裡 */
+    async renderApp(main, accs, list) {
+      const a = accs[0];
+      main.append(h('div', { class: 'card', id: 'accCard' }, h('h2', {}, '👤 B 站帳號'),
+        h('p', { class: 'hint' }, '登入後可以下載 1080P、已購買的課程、已充電的影片，也能直接瀏覽自己的收藏夾。登入資料只存在這支手機的 App 裡。'),
+        a ? h('div', { class: 'acc' }, h('img', { src: a.face || 'icons/icon-192.png', referrerpolicy: 'no-referrer', alt: '' }),
+          h('div', { class: 't' }, h('b', {}, a.uname), ' ', h('span', { class: 'pill ok' }, a.vip), h('div', { class: 'small muted' }, 'UID ' + a.mid)),
+          h('button', { class: 'small danger', onclick: async () => { if (!(await UI.confirm('登出這個 App 裡的 B 站帳號？（不會登出您 B 站 App 的帳號）', '登出'))) return; await P.api('account_delete'); this.rerender(); } }, '登出'))
+          : h('p', { class: 'muted' }, '目前沒有登入（未登入也能下載，最高 480P～1080P）。'),
+        h('div', { class: 'acts' },
+          h('button', { class: 'pink', id: 'accQr', onclick: async () => {
+            try { await P.api('login_web'); } catch (e) { UI.toast(e.message, 'err'); return; }
+            UI.toast('登入完成後關閉登入畫面，會自動檢查', 'ok');
+          } }, a ? '🔄 重新登入' : '🔑 登入 B 站'),
+          h('button', { onclick: async () => { try { const r = await P.api('account_check'); UI.toast(r.ok ? '已登入：' + r.me.uname : '尚未登入', r.ok ? 'ok' : 'err'); this.rerender(); } catch (e) { UI.toast(e.message, 'err'); } } }, '檢查登入'),
+          h('button', { onclick: () => this.cookie() }, '🍪 貼上 Cookie'))));
+      if (!this._hook) { this._hook = true; global.__zmsLoginDone = () => { if (global.App.curName === 'mybili') P.api('account_check').then(() => this.rerender()).catch(() => this.rerender()); }; }
+      if (a) await this.lists([a]);
+    },
 
     async lists(accs) {
       const pick = h('select', { id: 'myAcc' }, accs.map((a) => h('option', { value: a.id }, a.uname)));

@@ -25,6 +25,7 @@
             h('div', { class: 'row-flex' }, this.qInput, h('button', { class: 'pink', onclick: () => { this.q = this.qInput.value.trim(); this.load(); } }, '🔍 搜尋'),
               h('label', { class: 'small' }, this.inSub, ' 也搜尋字幕全文'), h('label', { class: 'small' }, '標籤 ', this.tagSel)),
             h('div', { class: 'row-flex', style: { marginTop: '8px' } }, this.info, h('span', { class: 'grow' }),
+              !P.desktop ? h('button', { class: 'small', id: 'libImport', onclick: () => this.importFiles() }, '📥 匯入自己的影片＋字幕') : null,
               h('button', { class: 'small', id: 'libExport', onclick: () => this.export() }, '📝 匯出 Markdown 學習清單'))),
           this.grid)));
       await this.loadSide();
@@ -58,7 +59,7 @@
         return;
       }
       for (const r of rows) {
-        const cover = r.cover_path ? '/lib-media/' + r.id + '?w=cover&k=' + encodeURIComponent(P.key) : 'icons/icon-192.png';
+        const cover = r.cover_url ? r.cover_url : r.cover_path ? '/lib-media/' + r.id + '?w=cover&k=' + encodeURIComponent(P.key) : 'icons/icon-192.png';
         this.grid.append(h('div', { class: 'vcard', onclick: () => this.detail(r.id) },
           h('div', { class: 'cvw' }, h('img', { src: cover, alt: '', loading: 'lazy' }), h('span', { class: 'dur' }, F.dur(r.duration)),
             h('span', { class: 'w' }, r.watched ? h('span', { class: 'pill ok' }, '已看完') : null, r.demo ? h('span', { class: 'pill vio' }, '範例') : null, !r.exists ? h('span', { class: 'pill bad' }, '檔案不見了') : null)),
@@ -72,8 +73,9 @@
     async detail(id) {
       const r = await P.api('lib_get', { id });
       const k = encodeURIComponent(P.key);
-      const video = h('video', { controls: true, preload: 'metadata', src: '/lib-media/' + id + '?w=video&k=' + k });
-      if (r.subtitle_path) video.append(h('track', { kind: 'subtitles', srclang: 'zh', label: '字幕', default: true, src: '/lib-media/' + id + '?w=vtt&k=' + k }));
+      const video = h('video', { controls: true, playsinline: true, preload: 'metadata', src: P.desktop ? '/lib-media/' + id + '?w=video&k=' + k : (r.video_url || '') });
+      if (r.subtitle_path && (P.desktop || r.vtt_url)) video.append(h('track', { kind: 'subtitles', srclang: 'zh', label: '字幕', default: true, src: P.desktop ? '/lib-media/' + id + '?w=vtt&k=' + k : r.vtt_url }));
+      if (!P.desktop && !r.video_url) UI.toast('找不到影片檔（可能已被刪除，或是在另一台裝置下載的）', 'err');
       const subs = h('div', { class: 'sublist', id: 'libSubs' });
       if (r.subtitle_path) {
         P.api('sub_text', { id }).then((lines) => {
@@ -96,8 +98,8 @@
             h('p', { class: 'small muted' }, [r.up_name, r.pubdate, F.dur(r.duration), r.quality, F.size(r.size)].filter(Boolean).join('　·　')),
             r.descr ? h('details', {}, h('summary', { class: 'small' }, '影片簡介'), h('p', { class: 'small', style: { whiteSpace: 'pre-line' } }, r.descr)) : null,
             h('div', { class: 'acts' },
-              h('button', { class: 'small', onclick: () => P.api('open_file', { path: r.file_path }).catch((e) => UI.toast(e.message, 'err')) }, '🎬 用電腦的播放器開'),
-              h('button', { class: 'small', onclick: () => P.reveal(r.file_path) }, '📂 打開資料夾'),
+              P.desktop || P.mobileApp ? h('button', { class: 'small', onclick: () => P.api('open_file', { path: r.file_path }).catch((e) => UI.toast(e.message, 'err')) }, P.desktop ? '🎬 用電腦的播放器開' : '📤 分享／用其他 App 開') : null,
+              P.desktop ? h('button', { class: 'small', onclick: () => P.reveal(r.file_path) }, '📂 打開資料夾') : null,
               r.source_url && r.source_url.startsWith('http') ? h('button', { class: 'small', onclick: () => P.openUrl(r.source_url) }, '🔗 B 站原網頁') : null)),
           h('div', {},
             h('h3', { style: { marginTop: 0 } }, '📝 字幕（點一句就從那裡播放）'), subs,
@@ -127,6 +129,19 @@
           { text: '取消' }, { text: '儲存', cls: 'primary', onclick: async () => {
             try { const r = await P.api('topic_save', { id: t.id, name: name.value, descr: descr.value, shared: shared.checked }); this.topic = r.id; this.loadSide(); this.load(); } catch (e) { UI.toast(e.message, 'err'); return false; }
           } }].filter(Boolean) });
+    },
+
+    importFiles() {
+      const inp = h('input', { type: 'file', multiple: true, accept: 'video/*,audio/*,.srt,.mp4,.m4v,.webm,.mov,.mp3,.m4a', style: { display: 'none' } });
+      inp.onchange = async () => {
+        try {
+          const topic = typeof this.topic === 'number' || /^\d+$/.test(String(this.topic)) ? +this.topic : 0;
+          const r = await P.api('lib_import', { files: inp.files, topic_id: topic });
+          UI.toast('已匯入 ' + r.n + ' 部影片', 'ok'); this.loadSide(); this.load();
+        } catch (e) { UI.toast(e.message, 'err'); }
+        inp.remove();
+      };
+      document.body.append(inp); inp.click();
     },
 
     async export() {

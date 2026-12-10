@@ -14,7 +14,7 @@
       this.speedEl = h('b', {}, '0 B/s');
       this.runEl = h('span');
       this.conc = h('select', { id: 'taskConc', onchange: () => P.api('speed', { concurrent: +this.conc.value }).then(() => UI.toast('同時下載 ' + this.conc.value + ' 部', 'ok')) },
-        [1, 2, 3, 4, 5, 6].map((n) => h('option', { value: n }, n + ' 部')));
+        (P.desktop ? [1, 2, 3, 4, 5, 6] : [1, 2, 3, 4]).map((n) => h('option', { value: n }, n + ' 部')));
       this.limit = h('select', { id: 'taskLimit', onchange: () => P.api('speed', { speed_limit_kb: +this.limit.value }).then(() => UI.toast(+this.limit.value ? '已限速' : '不限速', 'ok')) },
         [[0, '不限速'], [512, '512 KB/s'], [1024, '1 MB/s'], [2048, '2 MB/s'], [5120, '5 MB/s'], [10240, '10 MB/s']].map(([v, t]) => h('option', { value: v }, t)));
       const tabs = h('div', { class: 'subtabs', id: 'taskTabs' }, [['all', '全部'], ['active', '進行中'], ['done', '已完成'], ['failed', '失敗／取消']].map(([k, t]) =>
@@ -22,7 +22,7 @@
       const bulk = (act, t, cls) => h('button', { class: 'small ' + (cls || ''), onclick: () => this.act([...this.sel], act) }, t);
       main.append(h('div', { class: 'card', id: 'taskTop' },
         h('div', { class: 'row-flex' }, h('h2', { style: { margin: 0 } }, '📥 任務中心'), h('span', { class: 'grow' }),
-          h('div', { class: 'speedbox' }, '總速度 ', this.speedEl, this.runEl, h('label', { class: 'small' }, '同時下載 ', this.conc), h('label', { class: 'small' }, '限速 ', this.limit))),
+          h('div', { class: 'speedbox' }, '總速度 ', this.speedEl, this.runEl, h('label', { class: 'small' }, '同時下載 ', this.conc), P.desktop ? h('label', { class: 'small' }, '限速 ', this.limit) : null)),
         tabs,
         h('div', { class: 'row-flex', id: 'taskBulk' },
           h('label', { class: 'small' }, h('input', { type: 'checkbox', id: 'taskAll', onchange: (e) => { this.sel = new Set(e.target.checked ? this.rows.map((r) => r.id) : []); this.draw(); } }), ' 全選'),
@@ -108,8 +108,10 @@
       if (r.status === 'paused') out.push(b('▶ 繼續', () => this.act([r.id], 'resume'), 'primary'));
       if (['failed', 'cancelled'].includes(r.status)) out.push(b('🔁 重試', () => this.act([r.id], 'retry'), 'primary'));
       if (r.status === 'done') {
-        out.push(b('▶ 播放', () => P.api('open_file', { path: r.out_path }).catch((e) => UI.toast(e.message, 'err')), 'primary'));
-        out.push(b('📂', () => P.reveal(r.out_path)));
+        if (P.desktop) {
+          out.push(b('▶ 播放', () => P.api('open_file', { path: r.out_path }).catch((e) => UI.toast(e.message, 'err')), 'primary'));
+          out.push(b('📂', () => P.reveal(r.out_path)));
+        } else out.push(b('📚 學習彙整', () => global.App.go('library'), 'primary'));
       }
       if (!['done', 'cancelled'].includes(r.status)) out.push(b('⏹', () => this.act([r.id], 'cancel')));
       out.push(b('🗑', () => this.act([r.id], 'delete'), 'danger'));
