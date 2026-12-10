@@ -1,5 +1,7 @@
 # 資料助秘bilibili影音下載
 <img width="480" height="386" alt="image" src="https://github.com/user-attachments/assets/fbe57b82-7b07-4f52-a9d6-57c14c62ef54" />
+<img width="935" height="508" alt="image" src="https://github.com/user-attachments/assets/94b41795-d423-46ad-ae93-b64210acbf2f" />
+
 示範
 
 https://github.com/user-attachments/assets/79c72300-0866-4bdd-aa94-db4b877bc182
