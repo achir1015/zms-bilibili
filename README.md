@@ -1,4 +1,14 @@
 # 資料助秘bilibili影音下載
+<img width="480" height="386" alt="image" src="https://github.com/user-attachments/assets/fbe57b82-7b07-4f52-a9d6-57c14c62ef54" />
+示範
+
+https://github.com/user-attachments/assets/79c72300-0866-4bdd-aa94-db4b877bc182
+
+https://github.com/user-attachments/assets/7cafc595-b9be-438d-913e-d3e4eb493b75
+
+https://github.com/user-attachments/assets/c910095e-cb27-4e95-ada3-44883207171c
+
+https://github.com/user-attachments/assets/c3ce9a2b-0862-4a2c-b39a-07adb5d22991
 
 把 bilibili（B 站）的影片、播放清單、課程下載下來，作為學習與彙整資訊的來源。全繁體中文。
 
