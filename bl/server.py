@@ -591,8 +591,17 @@ def api_native(h, q, body):
         return nat.reveal(body.get("path") or "")
     if what == "open_path":
         p = body.get("path") or ""
-        if os.path.isdir(p) and os.name == "nt":
-            os.startfile(p)
+        if not os.path.exists(p) and p:
+            try:
+                os.makedirs(p, exist_ok=True)       # 下載資料夾還沒下載過，先建立
+            except OSError:
+                pass
+        if os.path.isdir(p):
+            if os.name == "nt":
+                os.startfile(p)
+            else:
+                import subprocess
+                subprocess.Popen(["open", p])
             return True
         return nat.reveal(p)
     if what == "open_url":
