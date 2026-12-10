@@ -1,0 +1,12 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "zms-bilibili-web",
+      "runtimeExecutable": "E:/bilibili 下載/zms-bilibili/.venv/Scripts/python.exe",
+      "runtimeArgs": ["-u", "E:/bilibili 下載/zms-bilibili/tools/dev_server.py", "8810"],
+      "port": 8810,
+      "url": "http://127.0.0.1:8810"
+    }
+  ]
+}

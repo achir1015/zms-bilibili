@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>資料助秘bilibili影音下載</title>
+<meta name="description" content="下載 bilibili 影片、番劇、課程、收藏夾與合集，作為學習與資料彙整：字幕全文搜尋、彈幕轉字幕、章節、筆記與標籤、主題分類。">
+<meta name="theme-color" content="#00a1d6">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="icons/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="B站下載">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand" id="brand"><img src="icons/icon-192.png" alt=""><div><b>資料助秘</b><span>bilibili影音下載</span></div></div>
+  <nav class="tabs" id="tabs"></nav>
+  <div class="right">
+    <button id="btnBrowse" class="ghost" title="在內建視窗瀏覽 B 站，看到想要的影片按「用資料助秘下載」">🌐 B站瀏覽</button>
+    <button id="btnGuide" class="ghost" title="小柯用真人語音一步一步示範">🔊 語音教學</button>
+    <button id="btnUser" class="ghost" title="帳號"></button>
+  </div>
+</header>
+<main id="main"></main>
+<div id="splash"><img src="icons/icon-192.png" alt=""><p id="splashMsg">載入中…</p></div>
+
+<script src="js/version.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/platform.js"></script>
+<script src="js/fmt.js"></script>
+<script src="js/app.js"></script>
+<script src="js/pages/home.js"></script>
+<script src="js/pages/parse.js"></script>
+<script src="js/pages/tasks.js"></script>
+<script src="js/pages/mybili.js"></script>
+<script src="js/pages/library.js"></script>
+<script src="js/pages/admin.js"></script>
+<script src="js/lessons.js"></script>
+<script src="js/guide.js"></script>
+<script>App.start();</script>
+</body>
+</html>
